@@ -1,35 +1,101 @@
-# Simple Contact Site
+# vary
 
-This project is a small contact form with a Node/Express backend that sends form submissions via email. For development, if you don't configure SMTP, the server will use an Ethereal test account (no real emails are sent). The Ethereal preview URL will be returned after submitting.
+[![NPM Version][npm-image]][npm-url]
+[![NPM Downloads][downloads-image]][downloads-url]
+[![Node.js Version][node-version-image]][node-version-url]
+[![Build Status][travis-image]][travis-url]
+[![Test Coverage][coveralls-image]][coveralls-url]
 
-## Quick start
+Manipulate the HTTP Vary header
 
-1. Install Node.js (LTS) from https://nodejs.org/
-2. In PowerShell or terminal, from the project folder:
+## Installation
 
-```powershell
-npm install
-npm start
+This is a [Node.js](https://nodejs.org/en/) module available through the
+[npm registry](https://www.npmjs.com/). Installation is done using the
+[`npm install` command](https://docs.npmjs.com/getting-started/installing-npm-packages-locally): 
+
+```sh
+$ npm install vary
 ```
 
-3. Open http://localhost:3000 and submit the form.
+## API
 
-## Configuration
+<!-- eslint-disable no-unused-vars -->
 
-Copy `.env.example` to `.env` and set SMTP variables if you want to send real emails.
+```js
+var vary = require('vary')
+```
 
-To add a logo image, place your `warboy.png` file in the `resources/` folder at the project root (create the folder if needed). The file will be served at `/resources/warboy.png` and displayed above the Name/Email form. The image will render on a black background for a bold, high-contrast look.
+### vary(res, field)
 
-The site now collects sign-ups for a drop list. When users opt in (consent), their email and name are stored in `subscribers.json`.
+Adds the given header `field` to the `Vary` response header of `res`.
+This can be a string of a single field, a string of a valid `Vary`
+header, or an array of multiple fields.
 
-Admin endpoints (protect with `ADMIN_TOKEN` in your `.env`):
+This will append the header if not already listed, otherwise leaves
+it listed in the current location.
 
-- `GET /subscribers` — list consenting subscribers (requires `x-admin-token` header)
-- `POST /admin/announce` — send an announcement email to all consenting subscribers (requires `x-admin-token` header). Send `subject` and `message` (or `html`) in the JSON body.
+<!-- eslint-disable no-undef -->
 
-**Security:** Set `ADMIN_TOKEN` to a strong secret in `.env` before using admin endpoints. These endpoints are not authenticated beyond the token; do not expose them publicly without additional protections.
+```js
+// Append "Origin" to the Vary header of the response
+vary(res, 'Origin')
+```
 
-## Notes
+### vary.append(header, field)
 
-- Submissions are appended to `submissions.log` and consenting subscribers are stored in `subscribers.json`.
-- For production, configure a real SMTP provider and secure your server (HTTPS, CORS, proper auth for admin endpoints, rate limiting, CAPTCHA etc.).
+Adds the given header `field` to the `Vary` response header string `header`.
+This can be a string of a single field, a string of a valid `Vary` header,
+or an array of multiple fields.
+
+This will append the header if not already listed, otherwise leaves
+it listed in the current location. The new header string is returned.
+
+<!-- eslint-disable no-undef -->
+
+```js
+// Get header string appending "Origin" to "Accept, User-Agent"
+vary.append('Accept, User-Agent', 'Origin')
+```
+
+## Examples
+
+### Updating the Vary header when content is based on it
+
+```js
+var http = require('http')
+var vary = require('vary')
+
+http.createServer(function onRequest (req, res) {
+  // about to user-agent sniff
+  vary(res, 'User-Agent')
+
+  var ua = req.headers['user-agent'] || ''
+  var isMobile = /mobi|android|touch|mini/i.test(ua)
+
+  // serve site, depending on isMobile
+  res.setHeader('Content-Type', 'text/html')
+  res.end('You are (probably) ' + (isMobile ? '' : 'not ') + 'a mobile user')
+})
+```
+
+## Testing
+
+```sh
+$ npm test
+```
+
+## License
+
+[MIT](LICENSE)
+
+[npm-image]: https://img.shields.io/npm/v/vary.svg
+[npm-url]: https://npmjs.org/package/vary
+[node-version-image]: https://img.shields.io/node/v/vary.svg
+[node-version-url]: https://nodejs.org/en/download
+[travis-image]: https://img.shields.io/travis/jshttp/vary/master.svg
+[travis-url]: https://travis-ci.org/jshttp/vary
+[coveralls-image]: https://img.shields.io/coveralls/jshttp/vary/master.svg
+[coveralls-url]: https://coveralls.io/r/jshttp/vary
+[downloads-image]: https://img.shields.io/npm/dm/vary.svg
+[downloads-url]: https://npmjs.org/package/vary
